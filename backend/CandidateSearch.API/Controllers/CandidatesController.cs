@@ -66,24 +66,24 @@ public class CandidatesController : ControllerBase
             });
         }
 
-       // Find the candidate ID associated with the logged-in user.
-int? currentCandidateId = await _context.Candidates
-    .Where(c =>
-        c.TenantId == tenantId &&
-        c.Email.ToLower() == currentUserEmail.ToLower())
-    .Select(c => (int?)c.Id)
-    .FirstOrDefaultAsync();
+        // Find the candidate ID associated with the logged-in user.
+        int? currentCandidateId = await _context.Candidates
+            .Where(c =>
+                c.TenantId == tenantId &&
+                c.Email.ToLower() == currentUserEmail.ToLower())
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync();
 
-// Start with candidates belonging only to this tenant.
-IQueryable<Models.Candidate> query = _context.Candidates
-    .AsNoTracking()
-    .Where(c => c.TenantId == tenantId);
+        // Start with candidates belonging only to this tenant.
+        IQueryable<Models.Candidate> query = _context.Candidates
+            .AsNoTracking()
+            .Where(c => c.TenantId == tenantId);
 
-// Exclude the logged-in candidate using Candidate.Id.
-if (currentCandidateId.HasValue)
-{
-    query = query.Where(c => c.Id != currentCandidateId.Value);
-}
+        // Exclude the logged-in candidate using Candidate.Id.
+        if (currentCandidateId.HasValue)
+        {
+            query = query.Where(c => c.Id != currentCandidateId.Value);
+        }
         // Search by name or email.
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -123,21 +123,21 @@ if (currentCandidateId.HasValue)
                 locations.Contains(c.Location.ToLower()));
         }
 
-       if (!string.IsNullOrWhiteSpace(request.Education))
-{
-    var educations = request.Education
-        .Split(',', StringSplitOptions.RemoveEmptyEntries)
-        .Select(e => e.Trim().ToLower())
-        .Where(e => !string.IsNullOrWhiteSpace(e))
-        .Distinct()
-        .ToList();
+        if (!string.IsNullOrWhiteSpace(request.Education))
+        {
+            var educations = request.Education
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(e => e.Trim().ToLower())
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Distinct()
+                .ToList();
 
-    if (educations.Count > 0)
-    {
-        query = query.Where(c =>
-            educations.Contains(c.Education.ToLower()));
-    }
-}
+            if (educations.Count > 0)
+            {
+                query = query.Where(c =>
+                    educations.Contains(c.Education.ToLower()));
+            }
+        }
 
         // Created date filters.
         if (request.CreatedFrom.HasValue)
@@ -170,43 +170,45 @@ if (currentCandidateId.HasValue)
         // Count matching records before pagination.
         int totalCount = await query.CountAsync();
 
-       
-// Allow only approved sorting fields.
-bool descending = string.Equals(
-    request.SortDirection,
-    "desc",
-    StringComparison.OrdinalIgnoreCase
-);
 
-string sortBy = request.SortBy?.Trim().ToLowerInvariant() ?? "";
+        // Allow only approved sorting fields.
+        bool descending = string.Equals(
+            request.SortDirection,
+            "desc",
+            StringComparison.OrdinalIgnoreCase
+        );
 
-query = sortBy switch
-{
-    "name" or "fullname" => descending
-        ? query.OrderByDescending(c => c.FullName).ThenBy(c => c.Id)
-        : query.OrderBy(c => c.FullName).ThenBy(c => c.Id),
+        string sortBy = request.SortBy?.Trim().ToLowerInvariant() ?? "";
 
-    "age" => descending
-        ? query.OrderByDescending(c => c.Age).ThenBy(c => c.Id)
-        : query.OrderBy(c => c.Age).ThenBy(c => c.Id),
+        query = sortBy switch
+        {
+            "name" or "fullname" => descending
+                ? query.OrderByDescending(c => c.FullName).ThenBy(c => c.Id)
+                : query.OrderBy(c => c.FullName).ThenBy(c => c.Id),
 
-    "location" => descending
-        ? query.OrderByDescending(c => c.Location).ThenBy(c => c.Id)
-        : query.OrderBy(c => c.Location).ThenBy(c => c.Id),
+            "age" => descending
+                ? query.OrderByDescending(c => c.Age).ThenBy(c => c.Id)
+                : query.OrderBy(c => c.Age).ThenBy(c => c.Id),
 
-    "createdat" => descending
-        ? query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id)
-        : query.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id),
+            "location" => descending
+                ? query.OrderByDescending(c => c.Location).ThenBy(c => c.Id)
+                : query.OrderBy(c => c.Location).ThenBy(c => c.Id),
 
-    "lastloginat" => descending
-        ? query.OrderByDescending(c => c.LastLoginAt).ThenBy(c => c.Id)
-        : query.OrderBy(c => c.LastLoginAt).ThenBy(c => c.Id),
+            "createdat" => descending
+                ? query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id)
+                : query.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id),
 
-    _ => query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id)
-};
+            "lastloginat" => descending
+                ? query.OrderByDescending(c => c.LastLoginAt).ThenBy(c => c.Id)
+                : query.OrderBy(c => c.LastLoginAt).ThenBy(c => c.Id),
+
+            _ => query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id)
+        };
 
         // Database-side pagination and projection.
-        var candidates = await query
+
+        // Database-side pagination and projection.
+        var pagedQuery = query
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .Select(c => new CandidateDto
@@ -220,8 +222,31 @@ query = sortBy switch
                 Education = c.Education,
                 CreatedAt = c.CreatedAt,
                 LastLoginAt = c.LastLoginAt
-            })
-            .ToListAsync();
+            });
+
+        List<CandidateDto> candidates;
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            // Apply planner settings only to this search transaction.
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "SET LOCAL enable_indexscan = OFF");
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "SET LOCAL enable_seqscan = OFF");
+
+            candidates = await pagedQuery.ToListAsync();
+
+            await transaction.CommitAsync();
+        }
+        else
+        {
+            candidates = await pagedQuery.ToListAsync();
+        }
+
 
         int totalPages = (int)Math.Ceiling(
             (double)totalCount / request.PageSize);
