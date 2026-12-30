@@ -112,59 +112,40 @@ The backend uses Entity Framework Core with PostgreSQL and includes database ind
 
 ```text
 
+
 CandidateSearch/
+|
+|-- backend/
+|   |-- CandidateSearch.API/
+|       |-- Controllers/
+|       |-- Data/
+|       |-- DTOs/
+|       |-- Migrations/
+|       |-- Models/
+|       |-- Program.cs
+|       |-- CandidateSearch.API.csproj
+|
+|-- frontend/
+|   |-- candidate-search-ui/
+|       |-- src/
+|       |   |-- assets/
+|       |   |-- services/
+|       |   |   |-- api.ts
+|       |   |-- App.tsx
+|       |   |-- App.css
+|       |   |-- index.css
+|       |   |-- main.tsx
+|       |-- public/
+|       |-- package.json
+|       |-- package-lock.json
+|       |-- vite.config.ts
+|       |-- index.html
+|
+|-- documentation/
+|
+|-- .gitignore
+|-- README.md
 
-â”œâ”€â”€ backend/
-
-â”‚   â””â”€â”€ CandidateSearch.API/
-
-â”‚       â”œâ”€â”€ Controllers/
-
-â”‚       â”œâ”€â”€ Data/
-
-â”‚       â”œâ”€â”€ DTOs/
-
-â”‚       â”œâ”€â”€ Migrations/
-
-â”‚       â”œâ”€â”€ Models/
-
-â”‚       â”œâ”€â”€ Program.cs
-
-â”‚       â””â”€â”€ CandidateSearch.API.csproj
-
-â”‚
-
-â”œâ”€â”€ frontend/
-
-â”‚   â””â”€â”€ candidate-search-ui/
-
-â”‚       â”œâ”€â”€ src/
-
-â”‚       â”‚   â”œâ”€â”€ assets/
-
-â”‚       â”‚   â”œâ”€â”€ services/
-
-â”‚       â”‚   â”‚   â””â”€â”€ api.ts
-
-â”‚       â”‚   â”œâ”€â”€ App.tsx
-
-â”‚       â”‚   â”œâ”€â”€ App.css
-
-â”‚       â”‚   â”œâ”€â”€ index.css
-
-â”‚       â”‚   â””â”€â”€ main.tsx
-
-â”‚       â”œâ”€â”€ package.json
-
-â”‚       â””â”€â”€ vite.config.ts
-
-â”‚
-
-â”œâ”€â”€ documentation/
-
-â”œâ”€â”€ .gitignore
-
-â””â”€â”€ README.md
 
 ```
 
