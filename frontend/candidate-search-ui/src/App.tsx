@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   loginUser,
   searchCandidates,
@@ -7,6 +7,9 @@ import {
   type CandidateFilters,
 } from "./services/api";
 import "./App.css";
+const getUrlParam = (key: string): string => {
+  return new URLSearchParams(window.location.search).get(key) ?? "";
+};
 
 function App() {
   // Authentication
@@ -30,23 +33,63 @@ function App() {
   const [error, setError] = useState("");
 
   // Search and filters
-  const [search, setSearch] = useState("");
-  const [minAge, setMinAge] = useState("");
-  const [maxAge, setMaxAge] = useState("");
-  const [gender, setGender] = useState("");
-  const [location, setLocation] = useState("");
-  const [education, setEducation] = useState("");
+  const [search, setSearch] = useState(() => getUrlParam("search"));
+  const [minAge, setMinAge] = useState(() => getUrlParam("minAge"));
+  const [maxAge, setMaxAge] = useState(() => getUrlParam("maxAge"));
+  const [gender, setGender] = useState(() => getUrlParam("gender"));
+  const [location, setLocation] = useState(() => getUrlParam("location"));
+  const [education, setEducation] = useState(() => getUrlParam("education"));
 
-  const [createdFrom, setCreatedFrom] = useState("");
-  const [createdTo, setCreatedTo] = useState("");
-  const [lastLoginFrom, setLastLoginFrom] = useState("");
-  const [lastLoginTo, setLastLoginTo] = useState("");
-
+  const [createdFrom, setCreatedFrom] = useState(() => getUrlParam("createdFrom"));
+  const [createdTo, setCreatedTo] = useState(() => getUrlParam("createdTo"));
+  const [lastLoginFrom, setLastLoginFrom] = useState(() => getUrlParam("lastLoginFrom"));
+  const [lastLoginTo, setLastLoginTo] = useState(() => getUrlParam("lastLoginTo"));
   // Pagination and sorting
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortDirection, setSortDirection] = useState("desc");
+  // Synchronize filters with the browser URL
+useEffect(() => {
+  const params = new URLSearchParams();
+
+  const filters: Record<string, string> = {
+    search,
+    minAge,
+    maxAge,
+    gender,
+    location,
+    education,
+    createdFrom,
+    createdTo,
+    lastLoginFrom,
+    lastLoginTo,
+  };
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value.trim()) {
+      params.set(key, value.trim());
+    }
+  });
+
+  const queryString = params.toString();
+  const newUrl = queryString
+    ? `${window.location.pathname}?${queryString}`
+    : window.location.pathname;
+
+  window.history.replaceState({}, "", newUrl);
+}, [
+  search,
+  minAge,
+  maxAge,
+  gender,
+  location,
+  education,
+  createdFrom,
+  createdTo,
+  lastLoginFrom,
+  lastLoginTo,
+]);
 
   // Convert comma-separated selections into arrays
   const splitValues = (value: string): string[] =>
@@ -95,6 +138,17 @@ function App() {
       setLoading(false);
     }
   };
+    // Automatically search 500ms after the user stops typing
+  useEffect(() => {
+    if (!user) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setPage(1);
+      loadCandidates(1);
+    }, 500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [search, user]);
 
   // Login
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -115,31 +169,7 @@ function App() {
 
       setPassword("");
 
-      // Load first page after successful login
-      setLoading(true);
-      setError("");
 
-      try {
-        const data = await searchCandidates({
-          page: 1,
-          pageSize: 10,
-          sortBy: "createdAt",
-          sortDirection: "desc",
-        });
-
-        setCandidates(data.candidates);
-        setTotalCount(data.totalCount);
-        setTotalPages(data.totalPages);
-        setPage(data.page);
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load candidates."
-        );
-      } finally {
-        setLoading(false);
-      }
     } catch (err) {
       setLoginError(
         err instanceof Error ? err.message : "Login failed."
