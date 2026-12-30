@@ -143,29 +143,45 @@ public class CandidatesController : ControllerBase
         // Created date filters.
         if (request.CreatedFrom.HasValue)
         {
+            var createdFromUtc = DateTime.SpecifyKind(
+                request.CreatedFrom.Value.Date,
+                DateTimeKind.Utc);
+
             query = query.Where(c =>
-                c.CreatedAt >= request.CreatedFrom.Value);
+                c.CreatedAt >= createdFromUtc);
         }
 
         if (request.CreatedTo.HasValue)
         {
+            var createdToExclusiveUtc = DateTime.SpecifyKind(
+                request.CreatedTo.Value.Date.AddDays(1),
+                DateTimeKind.Utc);
+
             query = query.Where(c =>
-                c.CreatedAt <= request.CreatedTo.Value);
+                c.CreatedAt < createdToExclusiveUtc);
         }
 
         // Last login date filters.
         if (request.LastLoginFrom.HasValue)
         {
+            var lastLoginFromUtc = DateTime.SpecifyKind(
+                request.LastLoginFrom.Value.Date,
+                DateTimeKind.Utc);
+
             query = query.Where(c =>
                 c.LastLoginAt.HasValue &&
-                c.LastLoginAt.Value >= request.LastLoginFrom.Value);
+                c.LastLoginAt.Value >= lastLoginFromUtc);
         }
 
         if (request.LastLoginTo.HasValue)
         {
+            var lastLoginToExclusiveUtc = DateTime.SpecifyKind(
+                request.LastLoginTo.Value.Date.AddDays(1),
+                DateTimeKind.Utc);
+
             query = query.Where(c =>
                 c.LastLoginAt.HasValue &&
-                c.LastLoginAt.Value <= request.LastLoginTo.Value);
+                c.LastLoginAt.Value < lastLoginToExclusiveUtc);
         }
 
         // Count matching records before pagination.
