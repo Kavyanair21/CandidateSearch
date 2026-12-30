@@ -274,9 +274,11 @@ Generate a suitable JWT key locally using:
 
 ```powershell
 
-$key = \[byte\[]]::new(32)
+$key = [byte[]]::new(64)
 
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($key)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($key)
+$rng.Dispose()
 
 [Convert]::ToBase64String($key)
 
