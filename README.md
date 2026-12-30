@@ -235,7 +235,7 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Po
 
 
 
-dotnet user-secrets set "Jwt:Key" "YOUR\_BASE64\_ENCODED\_64\_BYTE\_SECRET"
+dotnet user-secrets set "Jwt:Key" "YOUR_BASE64_ENCODED_64_BYTE_SECRET"
 
 
 
