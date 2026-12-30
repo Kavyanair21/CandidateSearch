@@ -85,6 +85,7 @@ public class CandidatesController : ControllerBase
             query = query.Where(c => c.Id != currentCandidateId.Value);
         }
         // Search by name or email.
+        // Search by name or email.
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             string search = request.Search.Trim().ToLower();
@@ -135,7 +136,7 @@ public class CandidatesController : ControllerBase
             if (educations.Count > 0)
             {
                 query = query.Where(c =>
-                    educations.Contains(c.Education.ToLower()));
+                   educations.Any(e => e == c.Education.ToLower()));
             }
         }
 
@@ -168,8 +169,28 @@ public class CandidatesController : ControllerBase
         }
 
         // Count matching records before pagination.
-        int totalCount = await query.CountAsync();
 
+        // Apply planner settings to both count and page queries
+        // for text and education searches.
+        bool useBitmapScan =
+            !string.IsNullOrWhiteSpace(request.Search) ||
+            !string.IsNullOrWhiteSpace(request.Education);
+
+        await using var transaction = useBitmapScan
+            ? await _context.Database.BeginTransactionAsync()
+            : null;
+
+        if (useBitmapScan)
+        {
+            await _context.Database.ExecuteSqlRawAsync(
+                "SET LOCAL enable_indexscan = OFF");
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "SET LOCAL enable_seqscan = OFF");
+        }
+
+        // Count matching records before pagination.
+        int totalCount = await query.CountAsync();
 
         // Allow only approved sorting fields.
         bool descending = string.Equals(
@@ -206,8 +227,6 @@ public class CandidatesController : ControllerBase
         };
 
         // Database-side pagination and projection.
-
-        // Database-side pagination and projection.
         var pagedQuery = query
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
@@ -224,28 +243,14 @@ public class CandidatesController : ControllerBase
                 LastLoginAt = c.LastLoginAt
             });
 
-        List<CandidateDto> candidates;
+        List<CandidateDto> candidates = await pagedQuery.ToListAsync();
 
-        if (!string.IsNullOrWhiteSpace(request.Search))
+        if (transaction is not null)
         {
-            // Apply planner settings only to this search transaction.
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
-
-            await _context.Database.ExecuteSqlRawAsync(
-                "SET LOCAL enable_indexscan = OFF");
-
-            await _context.Database.ExecuteSqlRawAsync(
-                "SET LOCAL enable_seqscan = OFF");
-
-            candidates = await pagedQuery.ToListAsync();
-
             await transaction.CommitAsync();
         }
-        else
-        {
-            candidates = await pagedQuery.ToListAsync();
-        }
+
+
 
 
         int totalPages = (int)Math.Ceiling(

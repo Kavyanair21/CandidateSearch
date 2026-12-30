@@ -413,7 +413,7 @@ function App() {
             <div className="filter-field">
               <label>Education</label>
               <input
-                placeholder="e.g. B.Tech, MCA"
+                placeholder="e.g. BTech, MCA"
                 value={education}
                 onChange={e => setEducation(e.target.value)}
               />
